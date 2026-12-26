@@ -66,6 +66,9 @@ jobs:
           # The impact sounds are generated; a hand-edited or stale wav
           # would be an opaque binary again.
           python3 tools/make_sounds.py --check
+          # The launcher icons are generated from icon.svg, and the art has
+          # to stay inside the area launcher masks never clip.
+          python3 tools/test_make_icons.py
           # The embed cursor is a JavaScript string. Run it against a stub
           # document so a broken dot fails here, not on a headset.
           node --version
@@ -353,6 +356,12 @@ jobs:
           grep -q "com.oculus.intent.category.VR" <<<"$tree"
           grep -q "questpro" <<<"$tree"
           echo "manifest declares Quest VR entry points"
+
+      - name: Verify the launcher icons are in the APK
+        run: |
+          set -euo pipefail
+          pip install --quiet pillow==12.0.0
+          python3 tools/check_apk_icons.py build/paddleball-release.apk
 
       # Steam Frame runs SteamOS on ARM, so its standalone build is a Linux
       # arm64 binary rather than an APK. It shares the engine and export
