@@ -325,7 +325,8 @@ def parse_ovr_csv(text: str) -> OvrReport:
     # newline="" is what the csv module asks for: it finds the row ends
     # itself, and without it a carriage return on its own is an error.
     reader = csv.reader(io.StringIO(sample, newline=""))
-    fieldnames = next(reader, [])
+    # Ignore blank records before the header as well as among the data rows.
+    fieldnames = next((row for row in reader if row), [])
     index: dict[str, int] = {}
     timestamp_unit = None
     gpu_units_per_ms = 1000

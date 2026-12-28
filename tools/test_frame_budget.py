@@ -352,6 +352,13 @@ class OvrCsvTest(unittest.TestCase):
         self.assertNotIn("ovr.app_cpu_time_ms=0", summary)
         self.assertNotIn("warning=", summary)
 
+    def test_blank_records_before_the_header_do_not_hide_metrics(self) -> None:
+        expected = frame_budget.parse_ovr_csv(self.CSV)
+        for prefix in ("\n\n", "\ufeff\r\n\r\n"):
+            with self.subTest(prefix=prefix):
+                report = frame_budget.parse_ovr_csv(prefix + self.CSV)
+                self.assertEqual(report, expected)
+
     def test_gpu_time_in_milliseconds(self) -> None:
         for header in (
             "App GPU Time (ms)",
