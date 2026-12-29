@@ -120,13 +120,15 @@ def main() -> None:
     if code < 1:
         sys.exit(f"version code must be a positive integer, got {code}")
 
-    original = open(PRESETS).read()
-    updated = stamp(original, code, name)
+    # Keep the file's original line endings rather than translating them.
+    with PRESETS.open(encoding="utf-8", newline="") as preset_file:
+        updated = stamp(preset_file.read(), code, name)
     if args.check:
         print(f"would stamp version code {code}, name {name}")
         return
 
-    open(PRESETS, "w").write(updated)
+    with PRESETS.open("w", encoding="utf-8", newline="") as preset_file:
+        preset_file.write(updated)
     print(f"stamped version code {code}, name {name}")
 
 
