@@ -1,6 +1,7 @@
 """The version stamp rewrites two fields and leaves the rest of the preset alone."""
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -117,6 +118,24 @@ class StampTest(unittest.TestCase):
         self.assertEqual(_name_line(stamped), 'version/name="say \\"hi\\"\\nthere"')
         self.assertEqual(len(stamped.split("\n")), len(PRESETS.split("\n")))
         self.assertIn('package/name="Paddle Quest"', stamped)
+
+    def test_cli_preserves_crlf_line_endings(self) -> None:
+        original = PRESETS.replace("\n", "\r\n").encode("utf-8")
+        expected = original.replace(b"version/code=1\r\n", b"version/code=37\r\n")
+        expected = expected.replace(b'version/name="1.0"', b'version/name="v2"')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            presets = root / "export_presets.cfg"
+            presets.write_bytes(original)
+            script = root / "tools" / "stamp_version.py"
+            script.parent.mkdir()
+            shutil.copyfile(ROOT / "tools" / script.name, script)
+            subprocess.run(
+                [sys.executable, str(script), "--code", "37", "--name", "v2"],
+                check=True,
+                capture_output=True,
+            )
+            self.assertEqual(presets.read_bytes(), expected)
 
     def test_cli_uses_project_git_version_from_another_directory(self) -> None:
         env = os.environ.copy()
