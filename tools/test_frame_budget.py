@@ -371,6 +371,16 @@ class OvrCsvTest(unittest.TestCase):
         self.assertEqual(header_only.rows, 0)
         self.assertEqual(header_only.note, "csv had no data rows")
 
+    def test_csv_records_with_only_empty_fields_are_skipped(self) -> None:
+        blank = ',"", \t\r\n'
+        # A row with just one populated field is still a real sample.
+        text = "timestamp_s,average_frame_rate,stale_frame_count\n0,,\n1,72,0\n"
+        expected = frame_budget.parse_ovr_csv(text)
+        self.assertEqual(expected.rows, 2)
+        self.assertEqual(expected.average_fps, 72.0)
+        self.assertEqual(frame_budget.parse_ovr_csv(blank + text), expected)
+        self.assertEqual(frame_budget.parse_ovr_csv(text + blank), expected)
+
     def test_gpu_time_in_milliseconds(self) -> None:
         for header in (
             "App GPU Time (ms)",

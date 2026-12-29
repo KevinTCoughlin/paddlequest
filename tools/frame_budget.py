@@ -314,8 +314,7 @@ def _timestamp_span_s(stamps: list[float], *, unit: str | None) -> float | None:
 
 
 def _is_nonblank_row(row: list[str]) -> bool:
-    # csv.reader returns a single field for a whitespace-only line.
-    return len(row) > 1 or bool(row and row[0].strip())
+    return any(field.strip() for field in row)
 
 
 def parse_ovr_csv(text: str) -> OvrReport:
