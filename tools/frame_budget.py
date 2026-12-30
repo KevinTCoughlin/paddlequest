@@ -270,7 +270,7 @@ def parse_surfaceflinger(text: str) -> SurfaceFlingerReport:
     )
 
 
-def _normalize_header(header: str) -> str:
+def _normalize_header(header: str) -> str | None:
     text = header.strip().lower()
     timestamp = re.fullmatch(
         r"time(?:stamp)?\s*\(\s*(ms|milliseconds|s|seconds)\s*\)", text
@@ -291,9 +291,9 @@ def _normalize_header(header: str) -> str:
     stripped = re.sub(r"\(.*?\)", "", text)
     normalized = re.sub(r"[^a-z0-9]+", "_", stripped).strip("_")
     canonical = HEADER_ALIASES.get(normalized, normalized)
-    # Keep unknown or conflicting parenthetical units on timestamp and GPU-time
-    # headers (even with non-space separators like '-' or '.') so they do not
-    # collapse onto aliased units and get mis-scaled.
+    # Exact parenthetical units were handled above. Ignore other parenthetical
+    # timestamp and GPU-time headers: normalizing their punctuation can make
+    # an ambiguous label like 'Timestamp (ms?)' look like a known metric.
     if stripped != text and canonical in {
         "timestamp",
         "timestamp_ms",
@@ -301,7 +301,7 @@ def _normalize_header(header: str) -> str:
         "app_gpu_time_ms",
         "app_gpu_time_microseconds",
     }:
-        return re.sub(r"[^a-z0-9]+", "_", text).strip("_")
+        return None
     return canonical
 
 
@@ -361,6 +361,8 @@ def parse_ovr_csv(text: str) -> OvrReport:
     gpu_units_per_ms = 1000
     for column, original in enumerate(fieldnames):
         key = _normalize_header(original)
+        if key is None:
+            continue
         if key in {"timestamp_ms", "timestamp_s"}:
             if "timestamp" not in index:
                 timestamp_unit = key.removeprefix("timestamp_")
